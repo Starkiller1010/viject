@@ -42,7 +42,8 @@
 		"build": "tsc",
 		"test:e2e": "playwright test",
 		"test:unit": "vitest run tests",
-		"test:integration": "./tests/scripts/exec.sh"
+		"test:integration": "./tests/scripts/exec.sh",
+		"test:conversion": "vitest run --config vitest.conversion.config.ts"
 	},
 	"dependencies": {
 		"@clack/prompts": "^1.1.0",

@@ -69,14 +69,16 @@ const envPlugin = `\
 function envPlugin(): Plugin {
   return {
     name: "env-plugin",
-    config(_, { mode }) {
+    config(userConfig, { mode }) {
       const env = loadEnv(mode, ".", ["REACT_APP_", "NODE_ENV", "PUBLIC_URL"]);
       return {
         define: Object.fromEntries(
-          Object.entries(env).map(([key, value]) => [
-            \`process.env.\${key}\`,
-            JSON.stringify(value),
-          ]),
+          Object.entries(env)
+            .filter(([key]) => userConfig.define?.[\`process.env.\${key}\`] === undefined)
+            .map(([key, value]) => [
+              \`process.env.\${key}\`,
+              JSON.stringify(value),
+            ]),
         ),
       };
     },
@@ -93,7 +95,7 @@ const devServerPlugin = `\
 function devServerPlugin(): Plugin {
 	return {
 		name: "dev-server-plugin",
-		config(_, { mode }) {
+		config(userConfig, { mode }) {
 			const { HOST, PORT, HTTPS, SSL_CRT_FILE, SSL_KEY_FILE } = loadEnv(
 				mode,
 				".",
@@ -102,9 +104,9 @@ function devServerPlugin(): Plugin {
 			const https = HTTPS === "true";
 			return {
 				server: {
-					host: HOST || "0.0.0.0",
-					port: parseInt(PORT || "3000", 10),
-					open: true,
+					host: userConfig.server?.host ?? (HOST || "0.0.0.0"),
+					port: userConfig.server?.port ?? parseInt(PORT || "3000", 10),
+					open: userConfig.server?.open ?? true,
 					...(https &&
 						SSL_CRT_FILE &&
 						SSL_KEY_FILE && {
@@ -126,13 +128,13 @@ const sourcemapPlugin = `\
 function sourcemapPlugin(): Plugin {
 	return {
 		name: "sourcemap-plugin",
-		config(_, { mode }) {
+		config(userConfig, { mode }) {
 			const { GENERATE_SOURCEMAP } = loadEnv(mode, ".", [
 				"GENERATE_SOURCEMAP",
 			]);
 			return {
 				build: {
-					sourcemap: GENERATE_SOURCEMAP === "true",
+					sourcemap: userConfig.build?.sourcemap ?? (GENERATE_SOURCEMAP === "true"),
 				},
 			};
 		},
@@ -146,13 +148,13 @@ const buildPathPlugin = `\
 function buildPathPlugin(): Plugin {
 	return {
 		name: "build-path-plugin",
-		config(_, { mode }) {
+		config(userConfig, { mode }) {
 			const { BUILD_PATH } = loadEnv(mode, ".", [
 				"BUILD_PATH",
 			]);
 			return {
 				build: {
-					outDir: BUILD_PATH || "build",
+					outDir: userConfig.build?.outDir ?? (BUILD_PATH || "build"),
 				},
 			};
 		},
@@ -166,10 +168,10 @@ const basePlugin = `\
 function basePlugin(): Plugin {
 	return {
 		name: "base-plugin",
-		config(_, { mode }) {
+		config(userConfig, { mode }) {
 			const { PUBLIC_URL } = loadEnv(mode, ".", ["PUBLIC_URL"]);
 			return {
-				base: PUBLIC_URL || "",
+				base: userConfig.base ?? (PUBLIC_URL || ""),
 			};
 		},
 	};
@@ -242,7 +244,8 @@ const proxyPlugin = `\
 function proxyPlugin(): Plugin {
 	return {
 		name: "proxy-plugin",
-		config() {
+		config(userConfig) {
+			if (userConfig.server?.proxy) return;
 			const { proxy } = JSON.parse(readFileSync("package.json", "utf-8"));
 			const publicUrl = process.env.PUBLIC_URL || "";
 			const basePath = publicUrl.startsWith("http")
