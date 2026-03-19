@@ -93,7 +93,7 @@ const devServerPlugin = `\
 function devServerPlugin(): Plugin {
 	return {
 		name: "dev-server-plugin",
-		config(_, { mode }) {
+		config(config, { mode }) {
 			const { HOST, PORT, HTTPS, SSL_CRT_FILE, SSL_KEY_FILE } = loadEnv(
 				mode,
 				".",
@@ -102,10 +102,11 @@ function devServerPlugin(): Plugin {
 			const https = HTTPS === "true";
 			return {
 				server: {
-					host: HOST || "0.0.0.0",
-					port: parseInt(PORT || "3000", 10),
-					open: true,
-					...(https &&
+					host: config.server?.host ?? (HOST || "0.0.0.0"),
+					port: config.server?.port ?? parseInt(PORT || "3000", 10),
+					open: config.server?.open ?? true,
+					...(config.server?.https === undefined &&
+						https &&
 						SSL_CRT_FILE &&
 						SSL_KEY_FILE && {
 							https: {
@@ -126,7 +127,8 @@ const sourcemapPlugin = `\
 function sourcemapPlugin(): Plugin {
 	return {
 		name: "sourcemap-plugin",
-		config(_, { mode }) {
+		config(config, { mode }) {
+			if (config.build?.sourcemap !== undefined) return;
 			const { GENERATE_SOURCEMAP } = loadEnv(mode, ".", [
 				"GENERATE_SOURCEMAP",
 			]);
@@ -146,7 +148,8 @@ const buildPathPlugin = `\
 function buildPathPlugin(): Plugin {
 	return {
 		name: "build-path-plugin",
-		config(_, { mode }) {
+		config(config, { mode }) {
+			if (config.build?.outDir !== undefined) return;
 			const { BUILD_PATH } = loadEnv(mode, ".", [
 				"BUILD_PATH",
 			]);
@@ -166,7 +169,8 @@ const basePlugin = `\
 function basePlugin(): Plugin {
 	return {
 		name: "base-plugin",
-		config(_, { mode }) {
+		config(config, { mode }) {
+			if (config.base !== undefined) return;
 			const { PUBLIC_URL } = loadEnv(mode, ".", ["PUBLIC_URL"]);
 			return {
 				base: PUBLIC_URL || "",
